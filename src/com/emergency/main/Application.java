@@ -1,5 +1,6 @@
 package com.emergency.main;
 
+import com.emergency.database.FilePersistence;
 import com.emergency.database.RequestDatabase;
 import com.emergency.database.RequestStatusStore;
 import com.emergency.database.ResourceDatabase;
@@ -52,8 +53,13 @@ public class Application {
         this.resourceMatcher = new ResourceMatcher(resourceDatabase);
         this.requestProcessor = new RequestProcessor(requestDatabase, requestStatusStore, requestHistory, resourceMatcher);
 
-        // Preload sample starter data for realistic demonstration
+        // Preload sample starter data and any saved CSV users
         loadSampleData();
+        try {
+            FilePersistence.loadUsers(userDatabase);
+        } catch (Exception e) {
+            System.out.println("Warning: Could not load saved users: " + e.getMessage());
+        }
     }
 
     private void loadSampleData() {
@@ -131,11 +137,15 @@ public class Application {
                         requestStatusStore.displayAllStatuses();
                         break;
                     case 16:
+                        handleFilterResourcesByCity();
+                        break;
+                    case 17:
+                        saveAllData();
                         System.out.println("Exiting Emergency Resource Matcher. Stay Safe!");
                         running = false;
                         break;
                     default:
-                        System.out.println("Invalid option! Please enter a number between 1 and 16.");
+                        System.out.println("Invalid option! Please enter a number between 1 and 17.");
                         break;
                 }
             } catch (DuplicateResourceException e) {
@@ -283,5 +293,30 @@ public class Application {
     private void handleMatchEmergencyRequest() {
         System.out.println("\n--- 12. Match Emergency Request (Multithreaded) ---");
         requestProcessor.processNextPendingRequest();
+    }
+
+    private void handleFilterResourcesByCity() {
+        System.out.println("\n--- 16. Filter Available Resources by City (Stream API) ---");
+        System.out.println("Active Cities: " + resourceDatabase.getDistinctCities());
+        String city = inputHandler.readString("Enter City to filter: ");
+        java.util.ArrayList<com.emergency.resource.Resource> matched = resourceDatabase.filterAvailableByCity(city);
+        if (matched.isEmpty()) {
+            System.out.println("No available resources found in " + city + ".");
+            return;
+        }
+        System.out.println("Available resources in " + city + " (" + matched.size() + "):");
+        for (com.emergency.resource.Resource r : matched) {
+            System.out.println(" - " + r.toString());
+        }
+    }
+
+    private void saveAllData() {
+        try {
+            FilePersistence.saveUsers(userDatabase.getAllUsers());
+            FilePersistence.saveResources(resourceDatabase.getAllResources());
+            System.out.println("Data saved to CSV files in data/ folder.");
+        } catch (Exception e) {
+            System.out.println("Warning: Could not save CSV data: " + e.getMessage());
+        }
     }
 }

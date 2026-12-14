@@ -22,7 +22,8 @@ public class Menu {
         System.out.println("13. View Pending Requests");
         System.out.println("14. View Request History");
         System.out.println("15. View Request Status");
-        System.out.println("16. Exit");
+        System.out.println("16. Filter Available Resources by City (Streams)");
+        System.out.println("17. Exit");
         System.out.println("================================================");
     }
 }
